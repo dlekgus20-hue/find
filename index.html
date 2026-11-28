@@ -1,0 +1,862 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#faf4e8">
+<title>우리 동네에 꼭꼭! | 숨은 그림 찾기</title>
+<style>
+:root{color-scheme:light;--ink:#272231;--muted:#584a62;--plum:#4c3479;--paper:#f7f2e9;--white:#fffdf8;--line:#e3d8ca;--edge:clamp(6px,1.6vw,22px)}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden}
+body{color:var(--ink);background:var(--paper);font:650 1rem/1.35 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid #6545ac;outline-offset:2px}
+[hidden]{display:none!important}
+#app{display:grid;grid-template-rows:auto minmax(0,1fr);height:100vh;height:100dvh;width:100%;padding-bottom:env(safe-area-inset-bottom)}
+#app:fullscreen{background:var(--paper)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px var(--edge);border-bottom:1px solid var(--line);min-height:52px;background:var(--white)}
+.heading{display:flex;align-items:center;gap:clamp(5px,1.5vw,13px);min-width:0}
+.wordmark,.stage-title{font-size:clamp(.83rem,2.7vw,1.2rem);font-weight:900;margin:0;white-space:nowrap}
+.mark{margin-right:4px}
+.controls{display:flex;gap:4px;flex-shrink:0}
+.control{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:44px;min-height:44px;padding:0 9px;border:1px solid var(--line);border-radius:12px;background:#fffaf2;font-weight:800}
+.control:hover{background:#f0e6fc}
+.control[aria-pressed=false]{background:#eeebe6;color:#64596a}
+.glyph{font-size:1.18rem;line-height:1}
+.control-text{font-size:.83rem}
+.home{background:#ecdefc;border-color:#d6bfee}
+main{min-height:0;display:grid;grid-template-rows:minmax(0,1fr)}
+.menu{display:grid;grid-template-rows:auto minmax(0,1fr);gap:clamp(5px,1.9vh,20px);padding:clamp(7px,2.7vh,30px) var(--edge)}
+.intro{text-align:center}
+.intro h1{margin:0;color:var(--plum);font-size:clamp(1.42rem,min(5.7vw,8vh),3.4rem);font-weight:950;letter-spacing:-.055em;line-height:1.1}
+.intro p{margin:3px 0 0;color:var(--muted);font-size:clamp(.74rem,2.5vw,1rem)}
+.levels{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:clamp(5px,1.15vw,13px);min-height:0}
+.level{grid-column:span 2;min-width:0;min-height:0;padding:0;background:var(--white);text-align:left;border:1px solid var(--line);border-radius:clamp(9px,2vw,18px);overflow:hidden;display:grid;grid-template-rows:minmax(0,1fr) auto}
+.level:nth-child(n+4){grid-column:span 3}
+.level:hover,.level:focus-visible{border-color:#8561ae}
+.level canvas{display:block;width:100%;height:100%;min-height:0;object-fit:cover;object-position:center 54%;background:var(--wash)}
+.level-info{display:flex;align-items:center;gap:5px;padding:4px 7px;min-height:27px}
+.number{min-width:20px;height:20px;display:grid;place-items:center;border-radius:6px;background:var(--wash);font-size:.72rem;font-weight:850}
+.level-name{font-size:clamp(.75rem,2.7vw,1.05rem);font-weight:850}
+.level-count{margin-left:auto;color:var(--muted);font-size:clamp(.64rem,2.25vw,.86rem);white-space:nowrap}
+.play{height:100%;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr);gap:5px;padding:4px var(--edge) 6px}
+.play-top{display:flex;align-items:center;justify-content:space-between;gap:9px}
+.score{font-variant-numeric:tabular-nums;font-weight:900;white-space:nowrap;font-size:clamp(.79rem,2.6vw,1rem)}
+.progress{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;flex:1}
+.progress span{height:7px;border-radius:20px;background:#e5d9ec}
+.progress .on{background:#7651a6}
+.play-body{min-height:0;display:grid;gap:5px;grid-template-rows:minmax(0,1fr) auto}
+.board-slot{min-width:0;min-height:0;container-type:size;display:grid;place-items:center;background:#efe8dc;border-radius:12px}
+.board{position:relative;isolation:isolate;overflow:hidden;width:100%;max-height:100%;aspect-ratio:600/460;border-radius:clamp(8px,2vw,16px);border:1px solid #847b8c;background:#fffdf6}
+@supports (width:1cqw){.board{width:min(100cqw,130.43478cqh)}}
+.board canvas{display:block;width:100%;height:100%;pointer-events:none}
+.targets{position:absolute;inset:0;pointer-events:none}
+.target{pointer-events:auto;position:absolute;transform:translate(-50%,-50%);width:max(40px,12%);height:max(40px,15.65%);padding:0;border:0;border-radius:50%;background:transparent}
+.target.found{cursor:default}
+.target:focus-visible{outline-offset:0}
+.target.hinted{outline:4px solid #6339aa;outline-offset:-3px;box-shadow:inset 0 0 0 7px #fff1a2;animation:pulse .7s ease-in-out infinite alternate}
+@keyframes pulse{to{background:#fff3a345}}
+.rail{min-width:0;align-self:center;padding:4px 0}
+.find-panel{display:grid;gap:5px}
+.guide{display:flex;justify-content:space-between;gap:5px;align-items:center}
+.guide h2{margin:0;font-size:clamp(.78rem,2.6vw,1.06rem)}
+.hint{border:1px solid #d6bdee;background:#efe2fe;border-radius:12px;padding:4px 10px;min-height:40px;color:#3e246b;font-weight:900;white-space:nowrap}
+.hint:hover{background:#e8d3fc}
+.clues{list-style:none;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:0;padding:0}
+.clue{position:relative;min-width:0;height:clamp(37px,12vw,72px);border:1px solid var(--line);border-radius:9px;display:grid;place-items:center;background:var(--white)}
+.clue canvas{display:block;width:92%;height:100%;min-height:0;object-fit:contain}
+.clue.checked{background:#e5f2e2;border-color:#75a887}
+.check{display:none;position:absolute;top:1px;right:1px;background:#286545;color:white;width:15px;height:15px;line-height:15px;font-size:.68rem;border-radius:50%;text-align:center}
+.checked .check{display:block}
+.feedback{min-height:1.3em;margin:0;color:var(--muted);text-align:center;font-size:clamp(.73rem,2.3vw,.89rem)}
+.finish{background:#efe7fb;border:1px solid #d7c4eb;border-radius:13px;padding:5px;text-align:center}
+.finish h2{font-size:clamp(.86rem,3.3vw,1.4rem);margin:0 0 4px}
+.actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.actions button{padding:3px 4px;border:1px solid #cbb9de;border-radius:9px;background:#fffafc;min-height:38px;font-size:clamp(.75rem,2.55vw,1rem);font-weight:850}
+.actions button.primary{color:white;background:var(--plum);border-color:var(--plum)}
+.actions button:hover{box-shadow:inset 0 0 0 2px #ad92c7}
+.sr{position:absolute;width:1px;height:1px;padding:0;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+@media (orientation:landscape) and (min-width:560px){
+ .play-body{grid-template-columns:minmax(0,1fr) clamp(145px,19vw,270px);grid-template-rows:minmax(0,1fr);gap:clamp(6px,1vw,14px)}
+ .rail{background:#fdf8f0;border:1px solid var(--line);border-radius:13px;padding:clamp(4px,1vw,11px)}
+ .guide{flex-wrap:wrap;justify-content:space-between}
+ .clues{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .clue{height:clamp(32px,12vh,78px)}
+ .finish{border:0;background:transparent}
+}
+@media (orientation:landscape) and (max-height:390px){
+ .top{min-height:44px;padding-block:1px}
+ .control{min-height:40px}
+ .menu{gap:5px;padding-block:5px}
+ .actions button{min-height:34px}
+}
+@media (max-width:505px){
+ .control{padding:0 6px}
+ .controls .control-text{display:none}
+ .home-text{font-size:.72rem}
+}
+@media (max-width:355px){.home-text,.wordmark .mark{display:none}.top{gap:2px}.controls{gap:2px}.control{min-width:40px}}
+@media (orientation:portrait) and (max-width:650px){
+ .levels{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr))}
+ .level,.level:nth-child(n+4){grid-column:auto}
+ .level:last-child{grid-column:1/-1}
+ .board-slot{background:transparent}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="heading">
+      <button type="button" class="control home" id="home" aria-label="메인 화면으로 돌아가기" hidden><span class="glyph" aria-hidden="true">⌂</span><span class="home-text">메인</span></button>
+      <div class="wordmark" id="wordmark"><span class="mark" aria-hidden="true">🏡</span>숨은 그림 찾기</div>
+      <h1 class="stage-title" id="stageTitle" tabindex="-1" hidden></h1>
+    </div>
+    <div class="controls">
+      <button type="button" class="control" id="music" aria-label="배경음악" aria-pressed="true" title="배경음악 켜기 또는 끄기"><span class="glyph" aria-hidden="true">♫</span><span class="control-text">음악</span></button>
+      <button type="button" class="control" id="sound" aria-label="효과음" aria-pressed="true" title="효과음 켜기 또는 끄기"><span class="glyph" aria-hidden="true">🔊</span><span class="control-text" id="soundLabel">효과음</span></button>
+      <button type="button" class="control" id="fullscreen" aria-label="전체 화면" aria-pressed="false" title="전체 화면" hidden><span class="glyph" aria-hidden="true">⛶</span><span class="control-text" id="screenLabel">전체 화면</span></button>
+    </div>
+  </header>
+  <main>
+    <section class="menu" id="menu" aria-labelledby="gameTitle">
+      <div class="intro">
+        <h1 id="gameTitle">우리 동네에 꼭꼭!</h1>
+        <p>장소를 골라 그림 6개를 찾아요.</p>
+      </div>
+      <div class="levels" id="levels"></div>
+    </section>
+    <section class="play" id="play" aria-labelledby="stageTitle" hidden>
+      <div class="play-top">
+        <div class="score" id="score"></div>
+        <div class="progress" id="progress" role="progressbar" aria-label="찾은 그림" aria-valuemin="0" aria-valuemax="6" aria-valuenow="0"></div>
+      </div>
+      <div class="play-body">
+        <div class="board-slot">
+          <div class="board" id="board">
+            <canvas id="scene" width="1200" height="920" aria-hidden="true"></canvas>
+            <div class="targets" id="targets" role="group" aria-label="장면에서 찾을 수 있는 그림"></div>
+          </div>
+        </div>
+        <div class="rail">
+          <div class="find-panel" id="findPanel">
+            <div class="guide"><h2>이 그림들을 찾아요</h2><button type="button" class="hint" id="hint"><span aria-hidden="true">🔍</span> 힌트</button></div>
+            <ul class="clues" id="clues" aria-label="찾아야 할 그림"></ul>
+            <p class="feedback" id="feedback" role="status"></p>
+          </div>
+          <section class="finish" id="finish" aria-labelledby="finishTitle" hidden>
+            <h2 id="finishTitle" tabindex="-1"><span aria-hidden="true">🎉</span> 여섯 개를 모두 찾았어요!</h2>
+            <div class="actions">
+              <button type="button" class="primary" id="next">다음 단계</button>
+              <button type="button" id="retry">다시 하기</button>
+              <button type="button" id="previous">이전 단계</button>
+              <button type="button" id="quit">그만하기</button>
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+<script>
+'use strict';
+
+// 그림은 64 × 64 좌표로 그립니다. 색칠 전후와 아래 미리보기에 같은 모양을 씁니다.
+const items = {
+  bread: ['식빵','#eaaa55','M13 55V29C1 24 7 9 23 10H41C57 9 63 24 51 29V55Z','#fff1be','M20 48V25C12 20 19 16 27 17H38C47 16 53 20 44 25V48Z'],
+  donut: ['도넛','#e791ae','M56 32A24 24 0 1 1 8 32A24 24 0 1 1 56 32Z M41 32A9 9 0 1 0 23 32A9 9 0 1 0 41 32Z','none','M20 20l4 2m17-5-2 4m8 17 4 2m-24 8 1 4m-12-17 2 3'],
+  milk: ['우유','#a5d6f4','M15 23l9-11h22l6 11v35H15Z','#fff6dc','M15 23h37M24 12V6h22v6m-6 11v35m7-46-7 11M19 37h16v9H19Z'],
+  cup: ['컵','#f4a098','M12 17h32v23a15 15 0 0 1-15 15h-2a15 15 0 0 1-15-15Z','none','M44 22h5a7 7 0 0 1 0 14h-5m-24 22h28'],
+  tray: ['쟁반','#b5a0ec','M7 24h50l-4 19H11Z','none','M12 29h40M8 24V19m48 5V19m-39 19h30'],
+  bag: ['종이봉투','#e9b773','M13 16h38l4 40H9Z','none','M23 17V13a9 9 0 0 1 18 0v4m-24 33 4-8m26 8-4-8'],
+  book: ['책','#da9bd3','M7 13q13-4 25 4 12-8 25-4v36q-13-4-25 4-12-8-25-4Z','none','M32 17v36M14 23q7-1 12 2m12 0q5-3 12-2M14 32q7-1 12 2m12 0q5-3 12-2'],
+  glasses: ['안경','#b5b9ed','M9 25h17l2 7a10 10 0 0 1-20 0Z M38 25h17l1 7a10 10 0 0 1-20 0Z','none','M28 30q4-5 8 0M9 26l-5-7m51 7 5-7'],
+  pencil: ['연필','#f7cd63','M11 46l34-34 10 10-34 34-13 3Z','#f3a1aa','M40 17l6-6a4 4 0 0 1 6 0l3 3a4 4 0 0 1 0 6l-6 6Z','none','M11 46l10 10m-9-3 4 4'],
+  clock: ['시계','#e9b6ef','M32 7a25 25 0 1 1 0 50 25 25 0 0 1 0-50Z','#fff4d4','M32 13a19 19 0 1 1 0 38 19 19 0 0 1 0-38Z','none','M32 19v13l10 6'],
+  backpack: ['가방','#ec9c8a','M14 52V29a18 18 0 0 1 36 0v23q0 4-4 4H18q-4 0-4-4Z','#f9cd78','M20 36h24v14H20Z','none','M25 13V9h14v4m-19 29h24'],
+  chair: ['의자','#88c8cc','M14 9h25v22h14v9H14Z','none','M19 40v15m29-15v15M14 31h25'],
+  ball: ['공','#efaa7a','M32 7a25 25 0 1 1 0 50 25 25 0 0 1 0-50Z','none','M13 18q33 2 32 35M55 25Q24 24 17 51M28 8q3 8-2 16'],
+  flower: ['꽃','#f5a6bd','M32 18c-9-13-17-3-12 4-16-2-15 13-5 13-4 12 10 15 17 5 7 10 21 7 17-5 10 0 11-15-5-13 5-7-3-17-12-4Z','#f4ce67','M38 29a6 6 0 1 1-12 0 6 6 0 0 1 12 0Z','none','M32 41v17m0-5q-8-10-15-5m15 8q7-10 15-6'],
+  butterfly: ['나비','#f2adda','M31 29C10 5 0 18 9 32c2 4 6 7 12 7-10 9 1 19 10 6Zm2 0C54 5 64 18 55 32c-2 4-6 7-12 7 10 9-1 19-10 6Z','none','M32 27v22m0-22-6-12m6 12 6-12m-22 9 4 4m28-4-4 4'],
+  can: ['물뿌리개','#83c7dd','M19 25h27l-4 27H23Z','none','M44 31q17-13 15 2-1 8-16 9m-22-4L9 23l-5 4 18 21m3-23v-6h15v6'],
+  hat: ['모자','#f5cc70','M19 38l4-20q9-9 18 0l4 20m-26 0h26','#f5cc70','M5 39q12-5 23-3h8q11-2 23 3-2 11-27 11T5 39Z','none','M22 30h21'],
+  bottle: ['물병','#92d6e0','M24 17h16v4q7 3 7 11v21q0 6-5 6H22q-5 0-5-6V32q0-8 7-11Z','#b399e1','M23 8h18v9H23Z','#dff5f0','M17 33h30v15H17Z'],
+  apple: ['사과','#f38d8e','M32 24c-8-10-22-7-22 7 0 12 9 27 17 25l5-2 5 2c8 2 17-13 17-25 0-14-14-17-22-7Z','#a4ce8a','M32 20q0-14 15-14-1 11-15 14Z','none','M32 24l-4-12'],
+  banana: ['바나나','#f7d471','M12 33q18 15 36-9l2-13 6 1 1 14C52 48 24 59 9 40Z','none','M16 41q20 8 34-13'],
+  carrot: ['당근','#f4a364','M43 19q11 7 4 18L13 55q-4 1-3-4l18-32q5-7 15 0Z','#9bc780','M39 17q0-13 9-12l-1 9q7-8 13-4-3 10-13 12Z','none','M28 27l6 3m-13 7 6 3'],
+  eggs: ['달걀','#f5d8ab','M13 48C5 39 13 17 23 17s18 22 10 31c-4 5-16 5-20 0Z','#fff0d4','M35 46c-8-9 0-32 10-32s18 23 10 32c-4 5-16 5-20 0Z'],
+  basket: ['바구니','#dfa473','M9 30h46l-6 23H15Z','none','M19 30v-6a13 13 0 0 1 26 0v6M13 39h38m-36 7h34m-27-15 2 21m8-21v22m10-22-2 21'],
+  coin: ['동전','#f5c461','M32 9a23 23 0 1 1 0 46 23 23 0 0 1 0-46Z','none','M32 15a17 17 0 1 1 0 34 17 17 0 0 1 0-34Zm-8 15 8-6v16m-5 0h10'],
+  bike: ['자전거','#bcaaeb','M14 30a11 11 0 1 1 0 22 11 11 0 0 1 0-22Zm36 0a11 11 0 1 1 0 22 11 11 0 0 1 0-22Z','none','M14 41l9-18 12 18H14l10-16h19l-8 16m15 0L42 17h-6m-17 5h9'],
+  umbrella: ['우산','#c2a8ef','M5 34Q8 12 32 12t27 22q-7-7-14 0-7-7-13 0-7-7-14 0-7-7-13 0Z','none','M32 12V7m0 27v16a6 6 0 0 0 12 0M18 34q1-15 14-22 13 7 13 22'],
+  cat: ['고양이','#f3bf86','M12 29V10l13 10q7-3 14 0l13-10v19q5 5 4 10-2 13-24 13T8 39q-1-5 4-10Z','none','M21 34v2m22-2v2m-14 3h6l-3 3Zm3 3v3m-18-6-9-2m9 7-9 2m45-7 9-2m-9 7 9 2'],
+  mailbox: ['우체통','#e88a94','M12 20q0-7 8-7h24q9 0 9 9v22H12Z','#b293ab','M28 44h8v14h-8Z','none','M23 25h18m-26 13h35'],
+  signal: ['신호등','#a7a1ce','M20 5h24v44H20Z','none','M32 49v11m-7 0h14','#ee9094','M36 14a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z','#f6d173','M36 27a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z','#91c899','M36 40a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z'],
+  pot: ['화분','#e99e86','M16 34h32l-5 22H21Z','#9dc18a','M32 34Q13 30 13 11q17 1 19 18 1-16 19-18-1 19-19 23Z','none','M13 34h38']
+};
+
+const stages = [
+  {name:'빵집', wash:'#fbd6b5',
+    objects:[['bread',120,239],['donut',238,239],['milk',453,185],['cup',492,320],['tray',153,359],['bag',389,315]]},
+  {name:'도서관', wash:'#e6d4f7',
+    objects:[['book',110,199],['glasses',256,308],['pencil',387,315],['clock',472,105],['backpack',144,376],['chair',508,366]]},
+  {name:'공원', wash:'#d5eccd',
+    objects:[['ball',266,369],['flower',107,322],['butterfly',311,150],['can',481,356],['hat',190,246],['bottle',428,238]]},
+  {name:'시장', wash:'#f7dfaa',
+    objects:[['apple',112,200],['banana',284,205],['carrot',461,205],['eggs',121,309],['basket',427,351],['coin',273,337]]},
+  {name:'우리 동네 길', wash:'#d1e6fa',
+    objects:[['bike',113,361],['umbrella',265,221],['cat',317,355],['mailbox',447,278],['signal',500,124],['pot',111,242]]}
+];
+const total = 6;
+
+function path(ctx, shape, fill, stroke, width = 2) {
+  const line = new Path2D(shape);
+  if (fill && fill !== 'none') {
+    ctx.fillStyle = fill;
+    ctx.fill(line, 'evenodd');
+  }
+  if (stroke) {
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = width;
+    ctx.stroke(line);
+  }
+}
+
+function rect(ctx, x, y, w, h, radius, fill) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, radius);
+  ctx.fillStyle = fill;
+  ctx.fill();
+}
+
+function ellipse(ctx, x, y, rx, ry, fill) {
+  ctx.beginPath();
+  ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);
+  ctx.fillStyle = fill;
+  ctx.fill();
+}
+
+function drawItem(ctx, key, x, y, size, colored) {
+  const [, ...layers] = items[key];
+  ctx.save();
+  ctx.translate(x-size/2,y-size/2);
+  ctx.scale(size/64,size/64);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (let i=0; i<layers.length; i+=2) {
+    const [color, shape] = layers.slice(i,i+2);
+    const fill = color === 'none' ? null : colored ? color : paper;
+    path(ctx,shape,fill,colored ? '#4a365b' : pen,2.35);
+  }
+  ctx.restore();
+}
+
+const paper = '#fffdf8';
+const pen = '#443e48';
+const softPen = '#79717a';
+const shade = '#f0ebe4';
+const light = '#f8f4eb';
+
+function line(ctx, shape, width = 2, color = softPen) {
+  path(ctx, shape, null, color, width);
+}
+
+function shape(ctx, outline, fill = paper, width = 2.2) {
+  path(ctx, outline, fill, pen, width);
+}
+
+function frame(ctx,x,y,w,h,r=6,fill=paper) {
+  ctx.beginPath();
+  ctx.roundRect(x,y,w,h,r);
+  ctx.fillStyle=fill;
+  ctx.fill();
+  ctx.strokeStyle=pen;
+  ctx.lineWidth=2;
+  ctx.stroke();
+}
+
+function windowPane(ctx,x,y,w,h) {
+  frame(ctx,x-5,y-5,w+10,h+10,5,shade);
+  frame(ctx,x,y,w,h,2,paper);
+  const cx=x+w/2, cy=y+h/2;
+  line(ctx,`M${cx} ${y}v${h}M${x} ${cy}h${w}`);
+}
+
+function label(ctx,word,x,y) {
+  ctx.font='800 20px system-ui, sans-serif';
+  ctx.fillStyle=pen;
+  ctx.textAlign='center';
+  ctx.fillText(word,x,y);
+}
+
+function clouds(ctx,x,y,scale=1) {
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.scale(scale,scale);
+  shape(ctx,'M0 26Q-4 14 12 12Q19-5 36 6Q52-1 63 12Q81 11 82 24Q82 30 69 30H11Q2 30 0 26Z',paper,1.8);
+  ctx.restore();
+}
+
+function tree(ctx,x,y,scale=1) {
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.scale(scale,scale);
+  shape(ctx,'M42 73h15q-2 25 3 52H36q6-15 6-52Z',shade);
+  line(ctx,'M48 95l-4 13m10-6 1 11');
+  shape(ctx,'M18 94Q-4 87 3 68Q-8 46 14 35Q11 14 30 12Q40-7 61 8Q85 6 88 26Q107 34 98 53Q110 69 94 81Q86 105 66 92Q39 108 18 94Z',paper);
+  line(ctx,'M21 34q8-7 18-4m32-9q10 3 12 15M18 64q7-9 16-8m30 16q12 4 18-5');
+  ctx.restore();
+}
+
+function grass(ctx,x,y) {
+  line(ctx,`M${x-9} ${y}q0-7-4-10m10 10q0-10 5-14m1 14q2-6 7-8`,1.6);
+}
+
+function brick(ctx,x,y,w=23) {
+  line(ctx,`M${x} ${y}h${w}m-${Math.ceil(w/2)} 0v6`,1.2,'#a69ba0');
+}
+
+function planks(ctx,y,spacing=38) {
+  for (let i=0;y+i*spacing<460;i++) {
+    const row=y+i*spacing;
+    line(ctx,`M0 ${row}H600M${90+(i%3)*120} ${row}v${spacing}`,1.35,'#a69ba0');
+  }
+}
+
+// Reusable decorations are grouped with the furniture and characters in each scene.
+function person(ctx,x,y,scale=1,style='apron') {
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.scale(scale,scale);
+  shape(ctx,'M45 91Q24 98 20 126L15 144h100l-7-23q-4-24-26-30Z',light);
+  if (style==='apron') {
+    shape(ctx,'M41 98l7 14h34l7-15 6 45H34Z',shade);
+    line(ctx,'M52 123h23v13H52Z');
+  } else {
+    line(ctx,'M22 126q9-1 13-10m58 0q7 6 15 9M46 105q17 12 36 0');
+  }
+  shape(ctx,'M27 53q-1-32 34-34 37-2 40 34l-3 16q-5 30-35 32-30-2-36-29Z');
+  shape(ctx,'M26 60q-9-32 12-45 28-19 53 2 14 10 12 40-22-7-27-28-8 17-31 22l8-13q-11 14-27 22Z',shade);
+  if(style==='apron') {
+    shape(ctx,'M34 29q-16-2-14-14 1-10 17-11 6-14 22-9 11-8 24 2 19-2 21 11 2 14-15 18Z');
+    line(ctx,'M41 15l2 9m16-11 1 10m17-11-1 9');
+  }
+  ellipse(ctx,49,65,2.8,4,pen);
+  ellipse(ctx,78,65,2.8,4,pen);
+  line(ctx,'M57 79q7 7 14-1',2.3,pen);
+  ctx.restore();
+}
+
+function bookRow(ctx,x,y,height=37,spacing=14) {
+  for (let i=0;i<5;i++) {
+    const h=height-(i*7)%15;
+    const left=x+i*spacing;
+    frame(ctx,left,y-h,spacing-3,h,2,i%2 ? light : shade);
+    line(ctx,`M${left+2} ${y-8}h${spacing-7}m-${spacing-7} 3h${spacing-7}`,1.2);
+  }
+}
+
+function bun(ctx,x,y,scale=1) {
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.scale(scale,scale);
+  shape(ctx,'M0 13Q2 4 13 3Q25-2 31 13Q28 20 16 20Q3 20 0 13Z',light);
+  line(ctx,'M9 9l3 3m3-6 3 4m3-4 3 4',1.3);
+  ctx.restore();
+}
+
+function crate(ctx,x,y,w,h) {
+  frame(ctx,x,y,w,h,5,shade);
+  line(ctx,`M${x} ${y+10}h${w}m-${w} ${h-20}h${w}`,1.5);
+  for(const offset of [9,w-9]) ellipse(ctx,x+offset,y+h/2,2,2,softPen);
+}
+
+function bakery(ctx) {
+  planks(ctx,312,43);
+  windowPane(ctx,80,110,166,145);
+  for(const y of [150,202,253]) frame(ctx,63,y,200,7,3,shade);
+  for(const [x,y,s] of [[77,128,.7],[165,132,.68],[214,130,.8],[160,172,.85],[224,177,.74],[68,217,.8],[208,228,.7],[272,217,.65]]) bun(ctx,x,y,s);
+  frame(ctx,69,28,202,51,12,shade);
+  label(ctx,'빵집',170,61);
+  windowPane(ctx,381,44,175,109);
+  line(ctx,'M421 94q37-31 53-21m8 30q22-17 40-14',1.2);
+  person(ctx,247,134,.97);
+  frame(ctx,347,166,215,52,7,light);
+  frame(ctx,341,213,227,12,4,shade);
+  frame(ctx,391,174,34,35,6,paper);
+  line(ctx,'M393 178h30m-26 10h21m-19 8h15');
+  frame(ctx,516,181,25,30,5,shade);
+  frame(ctx,329,338,244,97,13,shade);
+  frame(ctx,317,330,266,17,6,paper);
+  frame(ctx,358,360,78,54,5,light);
+  frame(ctx,459,360,84,54,5,light);
+  line(ctx,'M407 386h15m47 0h15m-185-68h-249');
+  frame(ctx,39,360,216,15,6,paper);
+  shape(ctx,'M53 375h187v45H53Z',light);
+  line(ctx,'M87 385v25m37-25v25m36-25v25m38-25v25');
+  bun(ctx,66,335,.95);
+  bun(ctx,202,339,.85);
+  for(const [x,y] of [[14,89],[277,112],[285,174],[358,85],[550,267],[27,281]]) brick(ctx,x,y);
+}
+
+function library(ctx) {
+  planks(ctx,293,41);
+  frame(ctx,24,29,292,226,12,shade);
+  frame(ctx,37,41,265,200,6,paper);
+  for(const [i,y] of [102,165,226].entries()) {
+    if(i<2) bookRow(ctx,53,y,40,16);
+    bookRow(ctx,i===2?161:194,y,45,15);
+    if(i===1) bookRow(ctx,119,y,35,13);
+    frame(ctx,34,y,272,8,3,shade);
+  }
+  windowPane(ctx,330,48,72,122);
+  person(ctx,463,158,.8,'reader');
+  frame(ctx,336,198,124,62,9,shade);
+  bookRow(ctx,354,248,33,13);
+  frame(ctx,330,247,140,10,4,paper);
+  shape(ctx,'M185 329h278v16H185Z',shade);
+  shape(ctx,'M201 345h14v67h-14Zm225 0h14v67h-14Z',paper);
+  shape(ctx,'M181 326l39-37h214l36 37Z',paper);
+  ellipse(ctx,127,415,82,16,shade);
+  ellipse(ctx,509,416,66,15,shade);
+  line(ctx,'M56 413q66-14 137 0m263 3q51-13 105 0');
+  frame(ctx,369,278,42,13,3,light);
+  line(ctx,'M376 283h29m-153 8h25m-50 28 15-13');
+  for(const [x,y] of [[19,275],[91,265],[180,270],[523,105],[547,293],[550,74]]) brick(ctx,x,y);
+}
+
+function park(ctx) {
+  clouds(ctx,26,35,1.12);
+  clouds(ctx,266,31,1.25);
+  clouds(ctx,485,47,.86);
+  shape(ctx,'M-4 211Q78 152 159 189Q226 136 321 196Q435 140 604 189V460H-4Z',light);
+  shape(ctx,'M-4 339Q134 259 246 297T604 271V332Q382 366 273 338Q127 300-4 396Z',paper);
+  tree(ctx,48,83,1.17);
+  tree(ctx,444,79,1.14);
+  tree(ctx,181,112,.66);
+  shape(ctx,'M126 222h121v20H126Zm-5 35h128v14H121Zm7 14h9v28h-9Zm103 0h9v28h-9Z',shade);
+  line(ctx,'M130 231h111');
+  shape(ctx,'M374 256h110v14H374Zm8 14h9v27h-9Zm89 0h9v27h-9Z',shade);
+  person(ctx,275,194,.66,'reader');
+  shape(ctx,'M56 336Q99 305 155 336L142 360H70Z',shade);
+  for(const [x,y] of [[24,239],[91,265],[43,355],[181,389],[392,361],[548,233],[552,357],[53,415],[334,411],[510,417],[221,317],[134,382]]) grass(ctx,x,y);
+  shape(ctx,'M13 415q8-10 18-4 7 1 9 6-12 7-27-2Zm379-18q8-8 17-1 5 0 7 4-11 5-24-3Z',paper,1.5);
+  line(ctx,'M203 373q55-14 111 0M434 354q37 18 82 7M263 164q14-10 24-3',1.4);
+}
+
+function market(ctx) {
+  clouds(ctx,16,21,.7);
+  clouds(ctx,480,18,1);
+  planks(ctx,363,41);
+  frame(ctx,36,105,530,235,7,light);
+  frame(ctx,48,116,506,179,4,paper);
+  for(const x of [46,547]) frame(ctx,x,103,12,235,3,shade);
+  for(let i=0;i<10;i++) {
+    const x=39+i*52;
+    shape(ctx,`M${x+9} 61h52l-9 55q-26 23-52 0Z`,i%2?shade:paper,1.8);
+  }
+  for(const x of [61,224,392]) {
+    crate(ctx,x,186,151,58);
+    crate(ctx,x,274,141,53);
+  }
+  person(ctx,144,232,.64);
+  person(ctx,333,219,.74);
+  for(const [x,y,s] of [[144,187,.66],[160,207,.85],[72,210,.65],[230,203,.65],[320,194,.65],[328,209,.67],[405,200,.72],[491,197,.74],[508,210,.7]]) bun(ctx,x,y,s);
+  frame(ctx,202,363,366,16,5,paper);
+  frame(ctx,211,379,350,49,6,shade);
+  line(ctx,'M234 392h300m-300 16h300M331 379v49m106-49v49');
+  frame(ctx,209,320,121,40,5,light);
+  line(ctx,'M213 347h111m-80-17h63m-40 8h39');
+  for(const [x,y] of [[25,382],[138,412],[172,394],[366,442],[580,374]]) brick(ctx,x,y,17);
+}
+
+function town(ctx) {
+  clouds(ctx,27,28,1.2);
+  clouds(ctx,250,27,.84);
+  clouds(ctx,448,29,1.3);
+  frame(ctx,39,138,143,127,5,paper);
+  shape(ctx,'M23 142 109 78l89 64Z',shade);
+  windowPane(ctx,58,151,45,48);
+  frame(ctx,125,168,39,94,7,light);
+  ellipse(ctx,153,218,2.2,2.2,pen);
+  frame(ctx,205,157,154,112,4,light);
+  shape(ctx,'M190 160l28-43h123l30 43Z',shade);
+  for(const y of [132,145]) line(ctx,`M${218-(y-132)/2} ${y}h${123+y-132}`,1.3);
+  windowPane(ctx,223,175,40,34);
+  windowPane(ctx,303,171,36,45);
+  frame(ctx,269,207,26,60,5,paper);
+  frame(ctx,387,143,149,123,5,paper);
+  shape(ctx,'M377 145l82-56 86 56Z',shade);
+  windowPane(ctx,407,159,43,42);
+  frame(ctx,470,177,45,87,7,light);
+  frame(ctx,380,199,37,59,4,light);
+  tree(ctx,544,155,.65);
+  shape(ctx,'M-3 259H603V311H-3Z',shade);
+  for(const x of [53,144,238,332,426,520]) line(ctx,`M${x} 261v50`,1.4);
+  shape(ctx,'M-3 312H603V460H-3Z',light);
+  for(const x of [506,530,554,578]) frame(ctx,x,324,10,85,3,paper);
+  for(const x of [27,169,280,401]) rect(ctx,x,422,57,4,2,'#b7aeb2');
+  shape(ctx,'M64 366h91v12H64Z',paper);
+  line(ctx,'M72 356v-26h12m64 26v-26h-9');
+  person(ctx,209,275,.65,'reader');
+  line(ctx,'M286 370q34 18 72 0m-7-30q-9-21 6-22 13 0 13 13');
+  for(const [x,y] of [[51,221],[164,157],[184,242],[297,242],[430,220],[486,208],[545,294],[9,278]]) brick(ctx,x,y,16);
+}
+const paintBackdrop = [bakery,library,park,market,town];
+
+function drawScene(canvas, index, discovered) {
+  const ctx=canvas.getContext('2d');
+  const stage=stages[index];
+  ctx.setTransform(canvas.width/600,0,0,canvas.height/460,0,0);
+  ctx.fillStyle=paper;
+  ctx.fillRect(0,0,600,460);
+  ctx.lineJoin='round';
+  ctx.lineCap='round';
+  paintBackdrop[index](ctx);
+  for (const [key,x,y] of stage.objects) {
+    drawItem(ctx,key,x,y,64,discovered.has(key));
+  }
+}
+
+const byId = id => document.getElementById(id);
+const menu = byId('menu');
+const play = byId('play');
+const targets = byId('targets');
+const clues = byId('clues');
+const score = byId('score');
+const progress = byId('progress');
+const feedback = byId('feedback');
+const finish = byId('finish');
+const hint = byId('hint');
+const next = byId('next');
+const previous = byId('previous');
+const board = byId('board');
+const scene = byId('scene');
+const stageTitle = byId('stageTitle');
+const found = stages.map(() => new Set());
+const menuCards = [];
+let current = 0;
+let hintCursor = 0;
+let hintTimer;
+let hinted;
+let soundEnabled = true;
+let audioContext;
+
+const musicButton = byId('music');
+const soundButton = byId('sound');
+const fullscreenButton = byId('fullscreen');
+let musicEnabled = true;
+let musicBus;
+let musicTimer;
+let nextBarTime;
+let barNumber = 0;
+let musicRequest = 0;
+
+const barLength = 2.8;
+const arrangement = [
+  {bass:[48,55], lead:[[.34,72],[1.02,76],[1.70,79],[2.34,76]]},
+  {bass:[45,52], lead:[[.34,74],[1.10,72],[1.80,69],[2.40,72]]},
+  {bass:[41,48], lead:[[.36,69],[1.04,72],[1.82,77]]},
+  {bass:[43,50], lead:[[.36,74],[1.34,71],[2.08,74]]},
+  {bass:[48,55], lead:[[.34,76],[1.00,79],[1.78,84],[2.37,79]]},
+  {bass:[45,52], lead:[[.40,76],[1.14,72],[1.90,74]]},
+  {bass:[41,48], lead:[[.35,77],[1.10,76],[1.84,72],[2.36,69]]},
+  {bass:[43,50], lead:[[.30,71],[1.10,74],[1.90,72]]}
+];
+
+function musicNote(midi, time, duration, level, wave) {
+  const oscillator=audioContext.createOscillator();
+  const gain=audioContext.createGain();
+  oscillator.type=wave;
+  oscillator.frequency.value=440 * 2 ** ((midi-69)/12);
+  gain.gain.setValueAtTime(.0001,time);
+  gain.gain.exponentialRampToValueAtTime(level,time+.09);
+  gain.gain.exponentialRampToValueAtTime(.0001,time+duration);
+  oscillator.connect(gain).connect(musicBus);
+  oscillator.start(time);
+  oscillator.stop(time+duration+.03);
+}
+
+function scheduleMusic() {
+  if (!musicBus) return;
+  const now=audioContext.currentTime;
+  if (nextBarTime < now) nextBarTime=now+.035;
+  if (nextBarTime > now+.35) return;
+  const bar=arrangement[barNumber];
+  musicNote(bar.bass[0],nextBarTime,2.6,.047,'sine');
+  musicNote(bar.bass[1],nextBarTime+.18,2.35,.028,'sine');
+  for (const [offset,midi] of bar.lead) {
+    musicNote(midi,nextBarTime+offset,.63,.035,'sine');
+  }
+  barNumber=(barNumber+1)%arrangement.length;
+  nextBarTime+=barLength;
+}
+
+function stopMusic() {
+  musicRequest++;
+  clearInterval(musicTimer);
+  musicTimer=undefined;
+  if (!musicBus) return;
+  const bus=musicBus;
+  const now=audioContext.currentTime;
+  bus.gain.cancelScheduledValues(now);
+  bus.gain.setTargetAtTime(0,now,.035);
+  setTimeout(()=>bus.disconnect(),180);
+  musicBus=undefined;
+}
+
+function syncMusic() {
+  if (!musicEnabled || play.hidden || document.hidden) {
+    stopMusic();
+    return;
+  }
+  if (musicBus) return;
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  if (!Audio) return;
+  const request=++musicRequest;
+  try {
+    audioContext ||= new Audio();
+    const ready=audioContext.state==='suspended' ? audioContext.resume() : Promise.resolve();
+    ready.then(()=>{
+      if (request!==musicRequest || play.hidden || document.hidden || !musicEnabled || musicBus) return;
+      musicBus=audioContext.createGain();
+      musicBus.gain.value=.66;
+      musicBus.connect(audioContext.destination);
+      nextBarTime=audioContext.currentTime+.045;
+      scheduleMusic();
+      musicTimer=setInterval(scheduleMusic,160);
+    }).catch(()=>{});
+  } catch {
+    // Audio availability does not affect the game.
+  }
+}
+
+const tunes = {
+  correct: [[660,.15,0],[880,.23,.105]],
+  retry: [[300,.13,0]],
+  finish: [[523,.17,.27],[659,.17,.39],[784,.18,.51],[1047,.28,.63]]
+};
+
+function playSound(name) {
+  if (!soundEnabled) return;
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  if (!Audio) return;
+  try {
+    audioContext ||= new Audio();
+    if (audioContext.state === 'suspended') audioContext.resume().catch(() => {});
+    const start = audioContext.currentTime;
+    for (const [frequency,duration,offset] of tunes[name]) {
+      const oscillator = audioContext.createOscillator();
+      const volume = audioContext.createGain();
+      const time = start+offset;
+      oscillator.type = name==='retry' ? 'triangle' : 'sine';
+      oscillator.frequency.value = frequency;
+      volume.gain.setValueAtTime(.001,time);
+      volume.gain.exponentialRampToValueAtTime(.14,time+.018);
+      volume.gain.exponentialRampToValueAtTime(.001,time+duration);
+      oscillator.connect(volume).connect(audioContext.destination);
+      oscillator.start(time);
+      oscillator.stop(time+duration+.02);
+    }
+  } catch {
+    // The picture, check mark, and progress still provide feedback when audio is unavailable.
+  }
+}
+
+function setup() {
+  for (const [index,stage] of stages.entries()) {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'level';
+    card.style.setProperty('--wash',stage.wash);
+    card.innerHTML = `<canvas width="600" height="460" aria-hidden="true"></canvas>
+      <span class="level-info"><span class="number">${index+1}<span class="sr">단계</span></span>
+      <span class="level-name">${stage.name}</span><span class="level-count">0 / ${total}</span></span>`;
+    drawScene(card.querySelector('canvas'),index,new Set(stage.objects.map(([key])=>key)));
+    card.addEventListener('click',()=>openStage(index));
+    byId('levels').append(card);
+    menuCards.push(card);
+  }
+  for (let i=0;i<total;i++) {
+    const segment=document.createElement('span');
+    segment.setAttribute('aria-hidden','true');
+    progress.append(segment);
+  }
+}
+
+function clearHint() {
+  clearTimeout(hintTimer);
+  hinted?.classList.remove('hinted');
+  hinted=undefined;
+}
+
+function openMenu() {
+  clearHint();
+  play.hidden=true;
+  menu.hidden=false;
+  byId('home').hidden=true;
+  stageTitle.hidden=true;
+  byId('wordmark').hidden=false;
+  syncMusic();
+  for (const [index,card] of menuCards.entries()) {
+    const count=found[index].size;
+    card.querySelector('.level-count').textContent=count===total ? '✓ 6 / 6' : `${count} / ${total}`;
+  }
+  menuCards[current].focus({preventScroll:true});
+}
+
+function openStage(index) {
+  clearHint();
+  current=index;
+  hintCursor=0;
+  const stage=stages[index];
+  stageTitle.textContent=`${index+1}단계 · ${stage.name}`;
+  targets.replaceChildren();
+  clues.replaceChildren();
+
+  for (const [key,x,y] of stage.objects) {
+    const target=document.createElement('button');
+    target.type='button';
+    target.className='target';
+    target.dataset.item=key;
+    target.style.left=`${x/6}%`;
+    target.style.top=`${y/4.6}%`;
+    targets.append(target);
+
+    const clue=document.createElement('li');
+    clue.className='clue';
+    clue.dataset.item=key;
+    clue.innerHTML='<canvas width="120" height="120" aria-hidden="true"></canvas><span class="check" aria-hidden="true">✓</span><span class="sr"></span>';
+    drawItem(clue.firstElementChild.getContext('2d'),key,60,60,117,true);
+    clues.append(clue);
+  }
+
+  menu.hidden=true;
+  play.hidden=false;
+  byId('home').hidden=false;
+  stageTitle.hidden=false;
+  byId('wordmark').hidden=true;
+  syncMusic();
+  feedback.textContent='';
+  updateStage();
+  stageTitle.focus({preventScroll:true});
+}
+
+function updateStage() {
+  const discovered=found[current];
+  const count=discovered.size;
+  const complete=count===total;
+  score.textContent=`찾은 그림 ${count}/${total}`;
+  progress.setAttribute('aria-valuenow',count);
+  progress.setAttribute('aria-valuetext',`${total}개 중 ${count}개 찾음`);
+  for (const [index,segment] of [...progress.children].entries()) {
+    segment.classList.toggle('on',index<count);
+  }
+  for (const target of targets.children) {
+    const key=target.dataset.item;
+    const done=discovered.has(key);
+    target.classList.toggle('found',done);
+    target.setAttribute('aria-label',done ? `${items[key][0]}, 찾았어요` : items[key][0]);
+    target.setAttribute('aria-disabled',String(done));
+    target.tabIndex=done?-1:0;
+  }
+  for (const clue of clues.children) {
+    const key=clue.dataset.item;
+    const done=discovered.has(key);
+    clue.classList.toggle('checked',done);
+    clue.lastElementChild.textContent=`${items[key][0]}, ${done?'찾았어요':'찾는 중'}`;
+  }
+  drawScene(scene,current,discovered);
+  byId('findPanel').hidden=complete;
+  hint.hidden=complete;
+  finish.hidden=!complete;
+  previous.hidden=current===0;
+  next.textContent=current===stages.length-1 ? '단계 고르기' : '다음 단계';
+}
+
+board.addEventListener('click',event=>{
+  const discovered=found[current];
+  if(discovered.size===total) return;
+  const target=event.target.closest('.target');
+  if(!target) {
+    playSound('retry');
+    feedback.textContent='다른 곳을 찾아봐요.';
+    return;
+  }
+  const key=target.dataset.item;
+  if(discovered.has(key)) return;
+  if(target===hinted) clearHint();
+  discovered.add(key);
+  feedback.textContent=`${items[key][0]} 찾았어요!`;
+  playSound('correct');
+  updateStage();
+  if(discovered.size===total) {
+    clearHint();
+    playSound('finish');
+    finish.firstElementChild.focus();
+  }
+});
+
+hint.addEventListener('click',()=>{
+  const remaining=[...targets.children].filter(target=>!found[current].has(target.dataset.item));
+  if(!remaining.length) return;
+  clearHint();
+  const order=[...targets.children];
+  hinted=remaining.find(target=>order.indexOf(target)>=hintCursor) ?? remaining[0];
+  hintCursor=(order.indexOf(hinted)+1)%total;
+  hinted.classList.add('hinted');
+  feedback.textContent='동그라미 안을 찾아봐요.';
+  hintTimer=setTimeout(clearHint,2600);
+});
+
+musicButton.addEventListener('click',()=>{
+  musicEnabled=!musicEnabled;
+  musicButton.setAttribute('aria-pressed',String(musicEnabled));
+  musicButton.firstElementChild.textContent=musicEnabled?'♫':'♪';
+  syncMusic();
+});
+soundButton.addEventListener('click',()=>{
+  soundEnabled=!soundEnabled;
+  soundButton.setAttribute('aria-pressed',String(soundEnabled));
+  soundButton.firstElementChild.textContent=soundEnabled?'🔊':'🔇';
+  byId('soundLabel').textContent=soundEnabled?'효과음':'효과음 꺼짐';
+  if(soundEnabled) playSound('correct');
+});
+document.addEventListener('visibilitychange',syncMusic);
+if (document.fullscreenEnabled && byId('app').requestFullscreen) {
+  fullscreenButton.hidden=false;
+  fullscreenButton.addEventListener('click',async()=>{
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await byId('app').requestFullscreen();
+    } catch {
+      fullscreenButton.title='이 브라우저에서는 화면 크기에 맞춰 표시돼요';
+    }
+  });
+  document.addEventListener('fullscreenchange',()=>{
+    const active=Boolean(document.fullscreenElement);
+    const label=active?'전체 화면 닫기':'전체 화면';
+    fullscreenButton.setAttribute('aria-label',label);
+    fullscreenButton.setAttribute('aria-pressed',String(active));
+    fullscreenButton.title=label;
+    byId('screenLabel').textContent=label;
+  });
+}
+byId('home').addEventListener('click',openMenu);
+byId('quit').addEventListener('click',openMenu);
+byId('retry').addEventListener('click',()=>{
+  found[current].clear();
+  openStage(current);
+});
+previous.addEventListener('click',()=>openStage(current-1));
+next.addEventListener('click',()=>{
+  if(current===stages.length-1) openMenu();
+  else openStage(current+1);
+});
+
+setup();
+</script>
+</body>
+</html>
